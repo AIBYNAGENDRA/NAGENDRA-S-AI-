@@ -1,61 +1,264 @@
-* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-body { background: radial-gradient(circle at 50% 20%, #6b0014 0%, #2e0008 48%, #0a0002 100%); color: #fff; min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+/* === 0. Welcome Greeting Voice on Open === */
+let hasGreeted = false;
 
-.navbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 28px; background: rgba(35, 0, 7, 0.92); border-bottom: 1px solid #ff3c5a66; }
-.nav-brand { font-size: 1.25rem; font-weight: 800; letter-spacing: 1px; }
-.nav-brand span { color: #ff5c77; }
-.nav-links { display: flex; gap: 20px; }
-.nav-links a { color: #e0b1b8; font-size: 0.9rem; cursor: pointer; padding-bottom: 4px; }
-.nav-links a.active, .nav-links a:hover { color: #fff; border-bottom: 2px solid #ff4d6d; font-weight: 600; }
-.system-status { background: #10b98122; border: 1px solid #10b98166; color: #34d399; padding: 5px 14px; border-radius: 20px; font-size: 0.8rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
-.pulse-dot { width: 8px; height: 8px; background: #10b981; border-radius: 50%; display: inline-block; }
+function initWelcomeSpeech() {
+    if (hasGreeted) return;
+    hasGreeted = true;
 
-.dashboard { flex: 1; max-width: 1300px; width: 100%; margin: 0 auto; padding: 12px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; perspective: 1200px; }
+    const overlay = document.getElementById("welcome-overlay");
+    if (overlay) {
+        overlay.style.opacity = "0";
+        setTimeout(() => overlay.style.display = "none", 500);
+    }
 
-.hero-grid { display: flex; justify-content: space-between; align-items: center; gap: 15px; }
-.stats-pair { display: flex; gap: 12px; }
-.stat-card { background: linear-gradient(145deg, #4b0512, #1a0207); border: 1px solid #ff4d6d66; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; min-width: 170px; transition: transform 0.15s ease; }
-.stat-icon { font-size: 1.4rem; padding: 8px; border-radius: 10px; background: #ff2a4b33; }
-.stat-card small { color: #e0b1b8; font-size: 0.75rem; display: block; }
-.stat-card h3 { font-size: 1.3rem; margin-top: 2px; }
-.up { font-size: 0.72rem; color: #34d399; }
-.green-dot { color: #10b981; font-size: 0.8rem; }
-.amber-dot { color: #ff8fa3; font-size: 0.8rem; }
+    const greetingText = "नमस्ते! Welcome to NAGENDRA'S AI. मैं नागेंद्र द्वारा तैयार किया हुआ एक एआई मॉडल हूँ। मुझे इस तरह बनाया गया है कि आप हैंड कंट्रोलर ऑन करके अपने हाथ से कंट्रोल कर सकते हैं। जिस ऑप्शन पर आप हाथ ले जाकर दो बार टैप करते हैं, वो ऑप्शन ओपन हो जाएगा। हालांकि अभी नागेंद्र जी ने मुझे पूरी तरह आपकी सेवा के लिए नहीं बनाया है, जल्दी ही मैं आपके सभी सवालों का जवाब देने लगूँगा।";
 
-.hero-center { display: flex; flex-direction: column; align-items: center; text-align: center; }
-#planet-canvas { filter: drop-shadow(0 0 20px #ff1e4299); }
-.hero-title h1 { font-size: 2rem; font-weight: 900; letter-spacing: 3px; text-shadow: 0 0 20px #ff2a4baa; margin-top: -8px; }
-.hero-title p { color: #ff8fa3; font-size: 0.75rem; letter-spacing: 3px; font-weight: 700; margin-top: 3px; }
-
-.agents-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
-.agent-card { background: linear-gradient(180deg, #520615, #180207); border-radius: 16px; padding: 16px 12px; text-align: center; cursor: pointer; border: 1px solid #ff4d6d55; transition: transform 0.15s ease, box-shadow 0.25s ease; }
-.agent-card:hover { border-color: #ff758f; box-shadow: 0 10px 25px #ff1e4266; }
-.agent-card.active { border: 2px solid #ff8fa3; background: linear-gradient(160deg, #b80022, #4d000e); box-shadow: 0 0 28px #ff2a4bbb; }
-.card-icon { font-size: 1.8rem; margin-bottom: 8px; }
-.agent-card h4 { font-size: 0.95rem; margin-bottom: 5px; }
-.agent-card p { font-size: 0.74rem; color: #e0b1b8; min-height: 30px; margin-bottom: 10px; }
-.ready-pill { display: inline-block; padding: 3px 12px; border-radius: 12px; font-size: 0.72rem; background: #10b98122; color: #34d399; border: 1px solid #10b98155; }
-
-.output-panel { background: #190207; border: 1px solid #ff4d6d55; border-radius: 14px; padding: 12px 16px; max-height: 130px; min-height: 85px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-.msg { font-size: 0.88rem; line-height: 1.4; padding: 8px 13px; border-radius: 10px; max-width: 85%; }
-.msg.bot { background: #550818bb; border-left: 3px solid #ff4d6d; color: #fff0f3; align-self: flex-start; }
-.msg.user { background: linear-gradient(135deg, #ff1e42, #a8001d); color: #fff; font-weight: 600; align-self: flex-end; }
-
-.command-bar { background: linear-gradient(90deg, #240208, #3d040f, #240208); border: 1.5px solid #ff4d6d; border-radius: 18px; padding: 10px 16px; display: flex; align-items: center; gap: 14px; box-shadow: 0 0 25px #ff1e4255; }
-.cmd-logo { width: 42px; height: 42px; border-radius: 50%; border: 2px solid #ff758f; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; background: #4d000e; flex-shrink: 0; }
-.cmd-input-area { flex: 1; display: flex; flex-direction: column; }
-.cmd-label { font-size: 0.72rem; color: #ff8fa3; letter-spacing: 1px; margin-bottom: 3px; }
-.cmd-input-area input { background: transparent; border: none; color: #fff; font-size: 0.95rem; outline: none; width: 100%; }
-.cmd-actions { display: flex; gap: 8px; }
-.sub-btn { background: #ff2a4b22; border: 1px solid #ff758f55; color: #ffccd5; padding: 8px 14px; border-radius: 12px; cursor: pointer; font-size: 0.82rem; }
-.sub-btn.listening { background: #10b981; color: #000; font-weight: bold; }
-.exec-btn { background: linear-gradient(135deg, #ff1e42, #b3001e); color: #fff; border: 1px solid #ff8fa3; padding: 10px 22px; border-radius: 12px; font-weight: 800; cursor: pointer; }
-
-footer { display: flex; justify-content: space-between; padding: 8px 28px; font-size: 0.78rem; color: #e0b1b8; border-top: 1px solid #ff3c5a33; background: #120104; }
-footer span { color: #ff758f; font-weight: bold; }
-
-@media (max-width: 1024px) {
-    .hero-grid { flex-direction: column; }
-    .agents-row { grid-template-columns: repeat(2, 1fr); }
-    .command-bar { flex-direction: column; align-items: stretch; }
+    addChat(`<strong>🪐 [NAGENDRA'S AI]:</strong> ${greetingText}`, "bot");
+    speak(greetingText);
 }
+
+window.addEventListener("load", () => {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+    }
+});
+
+/* === 1. Self-Contained 3D Rotating Holographic Planet === */
+const canvas = document.getElementById("planet-canvas");
+if (canvas) {
+    const ctx = canvas.getContext("2d");
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    let angle = 0;
+
+    const dots = [];
+    for (let i = 0; i < 180; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+        dots.push({
+            x: 42 * Math.sin(phi) * Math.cos(theta),
+            y: 42 * Math.sin(phi) * Math.sin(theta),
+            z: 42 * Math.cos(phi)
+        });
+    }
+
+    function draw3DPlanet() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        angle += 0.025;
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 85, 22, -0.25, Math.PI, Math.PI * 2);
+        ctx.strokeStyle = "rgba(255, 143, 163, 0.55)";
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        const grad = ctx.createRadialGradient(cx, cy, 5, cx, cy, 44);
+        grad.addColorStop(0, "#ff4d6d");
+        grad.addColorStop(1, "#4d000e");
+        ctx.beginPath();
+        ctx.arc(cx, cy, 42, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        dots.forEach(d => {
+            const rotX = d.x * Math.cos(angle) - d.z * Math.sin(angle);
+            const rotZ = d.z * Math.cos(angle) + d.x * Math.sin(angle);
+            const scale = 150 / (150 + rotZ);
+            const px = cx + rotX * scale;
+            const py = cy + d.y * scale;
+            ctx.beginPath();
+            ctx.arc(px, py, rotZ < 0 ? 1.8 : 1, 0, Math.PI * 2);
+            ctx.fillStyle = rotZ < 0 ? "#ffffff" : "#ff8fa3";
+            ctx.fill();
+        });
+
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 85, 22, -0.25, 0, Math.PI);
+        ctx.strokeStyle = "#ff8fa3";
+        ctx.lineWidth = 4.5;
+        ctx.stroke();
+
+        requestAnimationFrame(draw3DPlanet);
+    }
+    draw3DPlanet();
+}
+
+/* === 2. 3D Card Tilt Effect === */
+document.querySelectorAll(".tilt-card").forEach(card => {
+    card.addEventListener("mousemove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `rotateY(${x * 18}deg) rotateX(${-y * 18}deg) translateY(-4px)`;
+    });
+    card.addEventListener("mouseleave", () => {
+        card.style.transform = "rotateY(0deg) rotateX(0deg) translateY(0px)";
+    });
+});
+
+/* === 3. Multi-Agent Command & Voice === */
+let currentAgent = "researcher";
+let completedCount = 187;
+
+const agentTitles = {
+    researcher: "Orbit Researcher",
+    radar: "Orbit Radar",
+    scripter: "Orbit Scripter",
+    studio: "Orbit Studio",
+    approval: "Orbit Approval",
+    autosync: "Orbit Auto-Sync"
+};
+
+function selectAgent(key, el) {
+    currentAgent = key;
+    document.querySelectorAll(".agent-card").forEach(c => c.classList.remove("active"));
+    el.classList.add("active");
+    document.getElementById("active-label").innerText = agentTitles[key];
+    addChat(`<strong>[${agentTitles[key]}]:</strong> सक्रिय है। आदेश दें!`, "bot");
+    speak(`${agentTitles[key]} ओपन हो गया है।`);
+}
+
+function switchTab(tabName, el) {
+    document.querySelectorAll(".nav-links a").forEach(a => a.classList.remove("active"));
+    el.classList.add("active");
+    addChat(`<strong>[🪐 NAGENDRA'S AI]:</strong> <b>${tabName}</b> मॉड्यूल खुल गया है।`, "bot");
+    speak(`${tabName} मॉड्यूल ओपन हो गया है।`);
+}
+
+function speak(text) {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const s = new SpeechSynthesisUtterance(text);
+        s.lang = "hi-IN";
+        s.rate = 0.98;
+        window.speechSynthesis.speak(s);
+    }
+}
+
+function startVoice() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return alert("कृपया Google Chrome उपयोग करें।");
+    const rec = new SpeechRec();
+    const btn = document.getElementById("mic-btn");
+    rec.lang = "hi-IN";
+    rec.onstart = () => btn.classList.add("listening");
+    rec.onresult = (e) => {
+        document.getElementById("user-input").value = e.results[0][0].transcript;
+        executeCommand();
+    };
+    rec.onend = () => btn.classList.remove("listening");
+    rec.start();
+}
+
+function executeCommand() {
+    const input = document.getElementById("user-input");
+    const cmd = input.value.trim();
+    if (!cmd) return;
+
+    addChat(cmd, "user");
+    input.value = "";
+    completedCount++;
+    document.getElementById("stat-tasks").innerHTML = `${completedCount} <span class="up">↑ +18%</span>`;
+
+    setTimeout(() => {
+        const lower = cmd.toLowerCase();
+        let reply = "";
+        if (lower.includes("owner") || lower.includes("founder") || lower.includes("malik") || lower.includes("मालिक") || lower.includes("किसने बनाया")) {
+            reply = "मुझे नागेंद्र जी द्वारा तैयार किया गया है, और मेरे मालिक नागेंद्र जी हैं।";
+        } else if (currentAgent === "researcher") {
+            reply = `"${cmd}" पर रिसर्च पूरी—अभी AI Tech, Secret Myths और Viral Shorts सबसे तेज़ ट्रेंड कर रहे हैं।`;
+        } else if (currentAgent === "radar") {
+            reply = `"${cmd}" ट्रेंड रिपोर्ट—शुरुआती 5 सेकंड में सस्पेंस हुक लगाने से 40% ज़्यादा व्यूज़ मिल रहे हैं।`;
+        } else if (currentAgent === "scripter") {
+            reply = `स्क्रिप्ट तैयार है: "नमस्कार दोस्तों! स्वागत है आप सभी का NAGENDRA'S AI में—आज हम करने जा रहे हैं कुछ नया!"`;
+        } else if (currentAgent === "studio") {
+            reply = `एडिटिंग निर्देश—हर 4 सेकंड में तेज़ कट लगाएं, बैकग्राउंड म्यूज़िक 10% रखें और साउंड इफ़ेक्ट्स जोड़ें।`;
+        } else if (currentAgent === "approval") {
+            reply = `क्वालिटी चेक 100% पास—ऑडियो, थंबनेल और टैग्स पूरी तरह तैयार हैं। पब्लिश की मंज़ूरी दी जाती है!`;
+        } else {
+            reply = `सभी सोशल मीडिया प्लेटफॉर्म के लिए ऑटो-पब्लिश स्लॉट लॉक कर दिया गया है।`;
+        }
+        addChat(`<strong>[${agentTitles[currentAgent]}]:</strong> ${reply}`, "bot");
+        speak(reply);
+    }, 300);
+}
+
+function addChat(html, type) {
+    const box = document.getElementById("chat-box");
+    const div = document.createElement("div");
+    div.className = `msg ${type}`;
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+}
+
+function clearChat() {
+    document.getElementById("chat-box").innerHTML = `<div class="msg bot"><strong>🪐 [NAGENDRA'S AI CORE]:</strong> कंसोल साफ कर दिया गया है। नया आदेश दें।</div>`;
+}
+
+/* === 4. Hand Gesture Control + Air Double-Tap Option Selector === */
+let handTiltX = 0;
+let handTiltY = 0;
+let handZoom = 1;
+let isPinching = false;
+let tapTimestamps = [];
+let lastHoveredCard = null;
+
+function startHandControl() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const cursor = document.getElementById("air-cursor");
+
+    if (!videoEl || typeof Hands === "undefined") {
+        alert("कृपया इंटरनेट ऑन रखें और Chrome ब्राउज़र का उपयोग करें।");
+        return;
+    }
+
+    btn.innerText = "🖐️ Tracking...";
+    btn.classList.add("listening");
+    if (cursor) cursor.style.display = "block";
+
+    const msg = "हैंड कंट्रोलर चालू हो गया है। किसी भी ऑप्शन पर हाथ ले जाकर अंगूठे और उंगली से दो बार टैप करें।";
+    addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
+    speak(msg);
+
+    const hands = new Hands({
+        locateFile: (file) => `https://jsdelivr.net{file}`
+    });
+
+    hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.65,
+        minTrackingConfidence: 0.65
+    });
+
+    hands.onResults((results) => {
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const lm = results.multiHandLandmarks[0];
+            const indexTip = lm[8];  // तर्जनी उंगली
+            const thumbTip = lm[4];  // अंगूठा
+
+            // स्क्रीन के अनुसार कर्सर की पोज़िशन (Mirror X)
+            const screenX = (1 - indexTip.x) * window.innerWidth;
+            const screenY = indexTip.y * window.innerHeight;
+
+            if (cursor) {
+                cursor.style.left = `${screenX}px`;
+                cursor.style.top = `${screenY}px`;
+            }
+
+            // 3D ग्रह को हाथ से घुमाना
+            handTiltX = (0.5 - indexTip.x) * 40;
+            handTiltY = (0.5 - indexTip.y) * 40;
+
+            // पिंच/टैप की दूरी मापना
+            const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+            handZoom = Math.min(Math.max(dist * 4, 0.8), 1.5);
+
+            const planetCanvas = document.getElementById("planet-canvas");
+            if (planetCanvas) {
+                planetCanvas.style.transform = `perspective(500px) rotateY(${handTiltX}deg) rotateX(${handTiltY}deg) scale(${handZoom})`;
+            }
+
+            // कर्सर के नीचे मौजूद क्लिक करने योग्य ऑप्शन पहचानना

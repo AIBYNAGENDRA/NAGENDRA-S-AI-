@@ -5,11 +5,24 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NAGENDRA'S AI | 3D Command Center</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Hand Tracking AI Libraries -->
+    <!-- Hand Tracking AI Libraries (MediaPipe) -->
     <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
     <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
 </head>
 <body>
+
+    <!-- नमस्ते वेलकम ओवरले (क्लिक करते ही आवाज़ शुरू होगी) -->
+    <div id="welcome-overlay" onclick="initWelcomeSpeech()">
+        <div class="welcome-box">
+            <div class="welcome-icon">🙏</div>
+            <h2>नमस्ते! Welcome to NAGENDRA'S AI</h2>
+            <p>सिस्टम और वॉयस असिस्टेंट को सक्रिय करने के लिए यहाँ क्लिक करें</p>
+            <button class="exec-btn">🚀 Enter Command Center</button>
+        </div>
+    </div>
+
+    <!-- हवा में हाथ का वर्चुअल कर्सर -->
+    <div id="air-cursor"></div>
 
     <nav class="navbar">
         <div class="nav-brand">🪐 NAGENDRA'S <span>AI</span></div>
@@ -47,7 +60,7 @@
                 <canvas id="planet-canvas" width="220" height="160"></canvas>
                 <div class="hero-title">
                     <h1>NAGENDRA'S AI</h1>
-                    <p>— YOUR PERSONAL AI COMPANY —</p>
+                    <p>— YOUR PERSONAL AI ASSISTANT —</p>
                 </div>
             </div>
 
@@ -74,42 +87,42 @@
             <div class="agent-card active tilt-card" onclick="selectAgent('researcher', this)">
                 <div class="card-icon">🔍</div>
                 <h4>Orbit Researcher</h4>
-                <p>Viral Topics & Deep Research</p>
+                <p>Deep Web & Topic Research</p>
                 <span class="ready-pill">● Ready</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('radar', this)">
                 <div class="card-icon">📈</div>
                 <h4>Orbit Radar</h4>
-                <p>Trends & Competitor Analysis</p>
+                <p>Live Insights & Data Analysis</p>
                 <span class="ready-pill">● Ready</span>
             </div>
 
-            <div class="agent-card tilt-card" onclick="selectAgent('scripter', this)">
+            <div class="agent-card tilt-card" onclick="selectAgent('writer', this)">
                 <div class="card-icon">📝</div>
-                <h4>Orbit Scripter</h4>
-                <p>Video Scripts & Story Ideas</p>
+                <h4>Orbit Writer</h4>
+                <p>Smart Drafting & Creative Ideas</p>
                 <span class="ready-pill">● Ready</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('studio', this)">
-                <div class="card-icon">🎬</div>
+                <div class="card-icon">🎨</div>
                 <h4>Orbit Studio</h4>
-                <p>Editing Cuts & Visuals</p>
+                <p>Design Concepts & Structure</p>
                 <span class="ready-pill">● Ready</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('approval', this)">
                 <div class="card-icon">🛡️</div>
                 <h4>Orbit Approval</h4>
-                <p>Quality Check & Final Review</p>
+                <p>Accuracy & Quality Review</p>
                 <span class="ready-pill">● Ready</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('autosync', this)">
                 <div class="card-icon">🚀</div>
                 <h4>Orbit Auto-Sync</h4>
-                <p>Publish & Distribute</p>
+                <p>Workflow & Cloud Automation</p>
                 <span class="ready-pill">● Ready</span>
             </div>
         </section>
@@ -117,7 +130,7 @@
         <!-- Chat Output Box -->
         <section class="output-panel" id="chat-box">
             <div class="msg bot">
-                <strong>🪐 [NAGENDRA'S AI CORE]:</strong> सिस्टम ऑनलाइन है। किसी भी एजेंट पर क्लिक करें, बोलें या <b>🖐️ Hand AI</b> दबाकर हाथ के इशारे से कंट्रोल करें!
+                <strong>🪐 [NAGENDRA'S AI CORE]:</strong> 🙏 नमस्ते! Welcome to NAGENDRA'S AI. किसी भी एजेंट पर क्लिक करें, बोलें या <b>🖐️ Hand AI</b> दबाकर हाथ के इशारे (हवा में दो बार टैप) से कंट्रोल करें!
             </div>
         </section>
 
@@ -126,7 +139,7 @@
             <div class="cmd-logo">🪐</div>
             <div class="cmd-input-area">
                 <span class="cmd-label">✦ CORE AI COMMAND — <b id="active-label">Orbit Researcher</b></span>
-                <input type="text" id="user-input" placeholder="Tell me what you want to create..." onkeypress="if(event.key==='Enter') executeCommand()">
+                <input type="text" id="user-input" placeholder="अपना सवाल या आदेश लिखें..." onkeypress="if(event.key==='Enter') executeCommand()">
             </div>
             <div class="cmd-actions">
                 <button class="sub-btn" id="mic-btn" onclick="startVoice()">🎤 Voice</button>
@@ -141,9 +154,9 @@
     <video id="webcam-feed" style="display:none;" playsinline></video>
 
     <footer>
-        <div>📊 Automate • Create • Grow</div>
+        <div>📊 Automate • Innovate • Assist</div>
         <div>Powered by <span>NAGENDRA'S AI</span></div>
-        <div>▶ 📷 f 𝕏 🎮</div>
+        <div>🌐 ⚡ 🛡️ ✨</div>
     </footer>
 
     <script src="script.js"></script>
