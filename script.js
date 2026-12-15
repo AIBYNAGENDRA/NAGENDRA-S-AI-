@@ -317,3 +317,165 @@ function startHandControl() {
     });
     camera.start();
 }
+/* === VOICE & HAND CONTROL FIX (Paste at the bottom of script.js) === */
+
+// 1. आवाज़ (Text-to-Speech) को सही से चालू करने के लिए
+function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+
+    setTimeout(() => {
+        const msg = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const hindiVoice = voices.find(v => v.lang.includes("hi") || v.name.includes("Hindi"));
+        if (hindiVoice) msg.voice = hindiVoice;
+        msg.lang = "hi-IN";
+        msg.rate = 0.98;
+        msg.volume = 1;
+        window.speechSynthesis.speak(msg);
+    }, 100);
+}
+
+// 2. माइक (Voice Input) को सही से चलाने के लिए
+function startVoice() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+        alert("आपका ब्राउज़र वॉयस रिकग्निशन सपोर्ट नहीं करता। कृपया Google Chrome उपयोग करें।");
+        return;
+    }
+
+    const btn = document.getElementById("mic-btn");
+    const rec = new SpeechRec();
+    rec.lang = "hi-IN";
+    rec.interimResults = false;
+
+    rec.onstart = () => {
+        btn.classList.add("listening");
+        btn.innerText = "🎤 सुन रहा हूँ...";
+    };
+
+    rec.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById("user-input").value = transcript;
+        executeCommand();
+    };
+
+    rec.onerror = (err) => {
+        btn.classList.remove("listening");
+        btn.innerText = "🎤 Voice";
+        addChat(`<strong>[🎤 VOICE ERROR]:</strong> माइक अनुमति (Microphone Permission) चेक करें (${err.error})।`, "bot");
+    };
+
+    rec.onend = () => {
+        btn.classList.remove("listening");
+        btn.innerText = "🎤 Voice";
+    };
+
+    rec.start();
+}
+
+// 3. Hand AI कंट्रोलर (सही MediaPipe CDN लिंक और कैमरा सपोर्ट के साथ)
+function startHandControl() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const cursor = document.getElementById("air-cursor");
+
+    if (!videoEl || typeof Hands === "undefined") {
+        alert("कृपया इंटरनेट ऑन रखें और पेज को एक बार रीलोड (Refresh) करें।");
+        return;
+    }
+
+    btn.innerText = "🖐️ Starting...";
+    btn.classList.add("listening");
+    if (cursor) cursor.style.display = "block";
+
+    const startMsg = "हैंड कंट्रोलर चालू हो रहा है। कृपया कैमरे की अनुमति दें और हाथ सामने लाएं।";
+    addChat(`<strong>[🖐️ HAND AI]:</strong> ${startMsg}`, "bot");
+    speak(startMsg);
+
+    const hands = new Hands({
+        locateFile: (file) => `https://jsdelivr.net{file}`
+    });
+
+    hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.6
+    });
+
+    let localPinching = false;
+    let localTaps = [];
+    let hoveredEl = null;
+
+    hands.onResults((results) => {
+        btn.innerText = "🖐️ Hand Active";
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const lm = results.multiHandLandmarks[0];
+            const indexTip = lm[8];
+            const thumbTip = lm[4];
+
+            const screenX = (1 - indexTip.x) * window.innerWidth;
+            const screenY = indexTip.y * window.innerHeight;
+
+            if (cursor) {
+                cursor.style.left = `${screenX}px`;
+                cursor.style.top = `${screenY}px`;
+            }
+
+            const tiltX = (0.5 - indexTip.x) * 40;
+            const tiltY = (0.5 - indexTip.y) * 40;
+            const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+            const zoom = Math.min(Math.max(dist * 4, 0.8), 1.5);
+
+            const planetCanvas = document.getElementById("planet-canvas");
+            if (planetCanvas) {
+                planetCanvas.style.transform = `perspective(500px) rotateY(${tiltX}deg) rotateX(${tiltY}deg) scale(${zoom})`;
+            }
+
+            const elBelow = document.elementFromPoint(screenX, screenY);
+            const target = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
+
+            if (hoveredEl && hoveredEl !== target) {
+                hoveredEl.classList.remove("air-hover");
+            }
+            if (target) {
+                target.classList.add("air-hover");
+                hoveredEl = target;
+            }
+
+            if (dist < 0.05) {
+                if (!localPinching) {
+                    localPinching = true;
+                    if (cursor) cursor.classList.add("tap-active");
+
+                    const now = Date.now();
+                    localTaps.push(now);
+                    localTaps = localTaps.filter(t => now - t < 1300);
+
+                    if (localTaps.length >= 2) {
+                        localTaps = [];
+                        if (target) target.click();
+                    }
+                }
+            } else {
+                localPinching = false;
+                if (cursor) cursor.classList.remove("tap-active");
+            }
+        }
+    });
+
+    const camera = new Camera(videoEl, {
+        onFrame: async () => {
+            await hands.send({ image: videoEl });
+        },
+        width: 640,
+        height: 480
+    });
+
+    camera.start().catch((err) => {
+        btn.innerText = "🖐️ Hand AI";
+        btn.classList.remove("listening");
+        addChat(`<strong>[🖐️ CAMERA ERROR]:</strong> कैमरा चालू नहीं हो सका—कृपया ब्राउज़र में Camera Permission ऑन करें।`, "bot");
+    });
+}
