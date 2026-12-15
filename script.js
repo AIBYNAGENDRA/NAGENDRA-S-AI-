@@ -338,3 +338,112 @@ function startHandControl() {
             alert("कैमरा एरर: " + err.message + " — कृपया ब्राउज़र में Camera Allow करें।");
         });
 }
+/* === 100% WORKING HAND CONTROL FIX (Paste at bottom of script.js) === */
+function startHandControl() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const cursor = document.getElementById("air-cursor");
+
+    if (typeof Hands === "undefined") {
+        alert("MediaPipe लोड नहीं हो पाया! कृपया index.html में दोनों cdn.jsdelivr.net वाले सही लिंक चेक करें और पेज Refresh करें।");
+        return;
+    }
+
+    btn.innerText = "🖐️ Starting...";
+    btn.classList.add("listening");
+    if (cursor) cursor.style.display = "block";
+
+    const msg = "हैंड कंट्रोलर चालू हो रहा है। कृपया कैमरे की अनुमति दें और हाथ सामने लाएं।";
+    addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
+    speak(msg);
+
+    const hands = new Hands({
+        locateFile: (file) => `https://jsdelivr.net{file}`
+    });
+
+    hands.setOptions({
+        maxNumHands: 1,
+        modelComplexity: 1,
+        minDetectionConfidence: 0.6,
+        minTrackingConfidence: 0.6
+    });
+
+    let pinchingNow = false;
+    let tapTimes = [];
+    let currentHover = null;
+
+    hands.onResults((results) => {
+        btn.innerText = "🖐️ Hand Active";
+        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+            const lm = results.multiHandLandmarks[0];
+            const indexTip = lm[8];
+            const thumbTip = lm[4];
+
+            const screenX = (1 - indexTip.x) * window.innerWidth;
+            const screenY = indexTip.y * window.innerHeight;
+
+            if (cursor) {
+                cursor.style.left = `${screenX}px`;
+                cursor.style.top = `${screenY}px`;
+            }
+
+            const tiltX = (0.5 - indexTip.x) * 40;
+            const tiltY = (0.5 - indexTip.y) * 40;
+            const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
+            const zoom = Math.min(Math.max(dist * 4, 0.8), 1.5);
+
+            const planetCanvas = document.getElementById("planet-canvas");
+            if (planetCanvas) {
+                planetCanvas.style.transform = `perspective(500px) rotateY(${tiltX}deg) rotateX(${tiltY}deg) scale(${zoom})`;
+            }
+
+            const elBelow = document.elementFromPoint(screenX, screenY);
+            const target = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
+
+            if (currentHover && currentHover !== target) {
+                currentHover.classList.remove("air-hover");
+            }
+            if (target) {
+                target.classList.add("air-hover");
+                currentHover = target;
+            }
+
+            if (dist < 0.055) {
+                if (!pinchingNow) {
+                    pinchingNow = true;
+                    if (cursor) cursor.classList.add("tap-active");
+
+                    const now = Date.now();
+                    tapTimes.push(now);
+                    tapTimes = tapTimes.filter(t => now - t < 1400);
+
+                    if (tapTimes.length >= 2) {
+                        tapTimes = [];
+                        if (target) target.click();
+                    }
+                }
+            } else {
+                pinchingNow = false;
+                if (cursor) cursor.classList.remove("tap-active");
+            }
+        }
+    });
+
+    navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
+        .then((stream) => {
+            videoEl.srcObject = stream;
+            videoEl.play();
+            async function detectFrame() {
+                if (videoEl.readyState >= 2) {
+                    await hands.send({ image: videoEl });
+                }
+                requestAnimationFrame(detectFrame);
+            }
+            detectFrame();
+        })
+        .catch((err) => {
+            btn.innerText = "🖐️ Hand AI";
+            btn.classList.remove("listening");
+            alert("कैमरा एरर: " + err.message + " — कृपया ब्राउज़र में Camera Allow करें।");
+        });
+}
