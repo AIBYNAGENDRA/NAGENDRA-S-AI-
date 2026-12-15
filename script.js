@@ -142,13 +142,19 @@ function switchTab(tabName, el) {
 }
 
 function speak(text) {
-    if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const s = new SpeechSynthesisUtterance(text);
-        s.lang = "hi-IN";
-        s.rate = 0.98;
-        window.speechSynthesis.speak(s);
-    }
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+
+    setTimeout(() => {
+        const msg = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const hindiVoice = voices.find(v => v.lang.includes("hi") || v.name.includes("Hindi"));
+        if (hindiVoice) msg.voice = hindiVoice;
+        msg.lang = "hi-IN";
+        msg.rate = 0.98;
+        msg.volume = 1;
+        window.speechSynthesis.speak(msg);
+    }, 100);
 }
 
 function startVoice() {
@@ -157,12 +163,23 @@ function startVoice() {
     const rec = new SpeechRec();
     const btn = document.getElementById("mic-btn");
     rec.lang = "hi-IN";
-    rec.onstart = () => btn.classList.add("listening");
+    rec.onstart = () => {
+        btn.classList.add("listening");
+        btn.innerText = "🎤 सुन रहा हूँ...";
+    };
     rec.onresult = (e) => {
         document.getElementById("user-input").value = e.results[0][0].transcript;
         executeCommand();
     };
-    rec.onend = () => btn.classList.remove("listening");
+    rec.onerror = (err) => {
+        btn.classList.remove("listening");
+        btn.innerText = "🎤 Voice";
+        addChat(`<strong>[🎤 VOICE]:</strong> माइक अनुमति चेक करें (${err.error})।`, "bot");
+    };
+    rec.onend = () => {
+        btn.classList.remove("listening");
+        btn.innerText = "🎤 Voice";
+    };
     rec.start();
 }
 
@@ -213,280 +230,13 @@ function clearChat() {
 }
 
 /* === 4. Hand Gesture Control + Air Double-Tap Option Selector === */
-let handTiltX = 0;
-let handTiltY = 0;
-let handZoom = 1;
-let isPinching = false;
-let tapTimestamps = [];
-let lastHoveredCard = null;
-
-function startHandControl() {
-    const videoEl = document.getElementById("webcam-feed");
-    const btn = document.getElementById("hand-btn");
-    const cursor = document.getElementById("air-cursor");
-
-    if (!videoEl || typeof Hands === "undefined") {
-        alert("कृपया इंटरनेट ऑन रखें और Chrome ब्राउज़र का उपयोग करें।");
-        return;
-    }
-
-    btn.innerText = "🖐️ Tracking...";
-    btn.classList.add("listening");
-    if (cursor) cursor.style.display = "block";
-
-    const msg = "हैंड कंट्रोलर चालू हो गया है। किसी भी ऑप्शन पर हाथ ले जाकर अंगूठे और उंगली से दो बार टैप करें।";
-    addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
-    speak(msg);
-
-    const hands = new Hands({
-        locateFile: (file) => `https://jsdelivr.net{file}`
-    });
-
-    hands.setOptions({
-        maxNumHands: 1,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.65,
-        minTrackingConfidence: 0.65
-    });
-
-    hands.onResults((results) => {
-        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-            const lm = results.multiHandLandmarks[0];
-            const indexTip = lm[8];
-            const thumbTip = lm[4];
-
-            const screenX = (1 - indexTip.x) * window.innerWidth;
-            const screenY = indexTip.y * window.innerHeight;
-
-            if (cursor) {
-                cursor.style.left = `${screenX}px`;
-                cursor.style.top = `${screenY}px`;
-            }
-
-            handTiltX = (0.5 - indexTip.x) * 40;
-            handTiltY = (0.5 - indexTip.y) * 40;
-
-            const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-            handZoom = Math.min(Math.max(dist * 4, 0.8), 1.5);
-
-            const planetCanvas = document.getElementById("planet-canvas");
-            if (planetCanvas) {
-                planetCanvas.style.transform = `perspective(500px) rotateY(${handTiltX}deg) rotateX(${handTiltY}deg) scale(${handZoom})`;
-            }
-
-            const elBelow = document.elementFromPoint(screenX, screenY);
-            const clickableTarget = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
-
-            if (lastHoveredCard && lastHoveredCard !== clickableTarget) {
-                lastHoveredCard.classList.remove("air-hover");
-            }
-            if (clickableTarget) {
-                clickableTarget.classList.add("air-hover");
-                lastHoveredCard = clickableTarget;
-            }
-
-            if (dist < 0.045) {
-                if (!isPinching) {
-                    isPinching = true;
-                    if (cursor) cursor.classList.add("tap-active");
-
-                    const now = Date.now();
-                    tapTimestamps.push(now);
-                    tapTimestamps = tapTimestamps.filter(t => now - t < 1200);
-
-                    if (tapTimestamps.length >= 2) {
-                        tapTimestamps = [];
-                        if (clickableTarget) {
-                            clickableTarget.click();
-                        }
-                    }
-                }
-            } else {
-                isPinching = false;
-                if (cursor) cursor.classList.remove("tap-active");
-            }
-        }
-    });
-
-    const camera = new Camera(videoEl, {
-        onFrame: async () => {
-            await hands.send({ image: videoEl });
-        },
-        width: 640,
-        height: 480
-    });
-    camera.start();
-}
-/* === VOICE & HAND CONTROL FIX (Paste at the bottom of script.js) === */
-
-// 1. आवाज़ (Text-to-Speech) को सही से चालू करने के लिए
-function speak(text) {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-
-    setTimeout(() => {
-        const msg = new SpeechSynthesisUtterance(text);
-        const voices = window.speechSynthesis.getVoices();
-        const hindiVoice = voices.find(v => v.lang.includes("hi") || v.name.includes("Hindi"));
-        if (hindiVoice) msg.voice = hindiVoice;
-        msg.lang = "hi-IN";
-        msg.rate = 0.98;
-        msg.volume = 1;
-        window.speechSynthesis.speak(msg);
-    }, 100);
-}
-
-// 2. माइक (Voice Input) को सही से चलाने के लिए
-function startVoice() {
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-        alert("आपका ब्राउज़र वॉयस रिकग्निशन सपोर्ट नहीं करता। कृपया Google Chrome उपयोग करें।");
-        return;
-    }
-
-    const btn = document.getElementById("mic-btn");
-    const rec = new SpeechRec();
-    rec.lang = "hi-IN";
-    rec.interimResults = false;
-
-    rec.onstart = () => {
-        btn.classList.add("listening");
-        btn.innerText = "🎤 सुन रहा हूँ...";
-    };
-
-    rec.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        document.getElementById("user-input").value = transcript;
-        executeCommand();
-    };
-
-    rec.onerror = (err) => {
-        btn.classList.remove("listening");
-        btn.innerText = "🎤 Voice";
-        addChat(`<strong>[🎤 VOICE ERROR]:</strong> माइक अनुमति (Microphone Permission) चेक करें (${err.error})।`, "bot");
-    };
-
-    rec.onend = () => {
-        btn.classList.remove("listening");
-        btn.innerText = "🎤 Voice";
-    };
-
-    rec.start();
-}
-
-// 3. Hand AI कंट्रोलर (सही MediaPipe CDN लिंक और कैमरा सपोर्ट के साथ)
-function startHandControl() {
-    const videoEl = document.getElementById("webcam-feed");
-    const btn = document.getElementById("hand-btn");
-    const cursor = document.getElementById("air-cursor");
-
-    if (!videoEl || typeof Hands === "undefined") {
-        alert("कृपया इंटरनेट ऑन रखें और पेज को एक बार रीलोड (Refresh) करें।");
-        return;
-    }
-
-    btn.innerText = "🖐️ Starting...";
-    btn.classList.add("listening");
-    if (cursor) cursor.style.display = "block";
-
-    const startMsg = "हैंड कंट्रोलर चालू हो रहा है। कृपया कैमरे की अनुमति दें और हाथ सामने लाएं।";
-    addChat(`<strong>[🖐️ HAND AI]:</strong> ${startMsg}`, "bot");
-    speak(startMsg);
-
-    const hands = new Hands({
-        locateFile: (file) => `https://jsdelivr.net{file}`
-    });
-
-    hands.setOptions({
-        maxNumHands: 1,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.6,
-        minTrackingConfidence: 0.6
-    });
-
-    let localPinching = false;
-    let localTaps = [];
-    let hoveredEl = null;
-
-    hands.onResults((results) => {
-        btn.innerText = "🖐️ Hand Active";
-        if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
-            const lm = results.multiHandLandmarks[0];
-            const indexTip = lm[8];
-            const thumbTip = lm[4];
-
-            const screenX = (1 - indexTip.x) * window.innerWidth;
-            const screenY = indexTip.y * window.innerHeight;
-
-            if (cursor) {
-                cursor.style.left = `${screenX}px`;
-                cursor.style.top = `${screenY}px`;
-            }
-
-            const tiltX = (0.5 - indexTip.x) * 40;
-            const tiltY = (0.5 - indexTip.y) * 40;
-            const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-            const zoom = Math.min(Math.max(dist * 4, 0.8), 1.5);
-
-            const planetCanvas = document.getElementById("planet-canvas");
-            if (planetCanvas) {
-                planetCanvas.style.transform = `perspective(500px) rotateY(${tiltX}deg) rotateX(${tiltY}deg) scale(${zoom})`;
-            }
-
-            const elBelow = document.elementFromPoint(screenX, screenY);
-            const target = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
-
-            if (hoveredEl && hoveredEl !== target) {
-                hoveredEl.classList.remove("air-hover");
-            }
-            if (target) {
-                target.classList.add("air-hover");
-                hoveredEl = target;
-            }
-
-            if (dist < 0.05) {
-                if (!localPinching) {
-                    localPinching = true;
-                    if (cursor) cursor.classList.add("tap-active");
-
-                    const now = Date.now();
-                    localTaps.push(now);
-                    localTaps = localTaps.filter(t => now - t < 1300);
-
-                    if (localTaps.length >= 2) {
-                        localTaps = [];
-                        if (target) target.click();
-                    }
-                }
-            } else {
-                localPinching = false;
-                if (cursor) cursor.classList.remove("tap-active");
-            }
-        }
-    });
-
-    const camera = new Camera(videoEl, {
-        onFrame: async () => {
-            await hands.send({ image: videoEl });
-        },
-        width: 640,
-        height: 480
-    });
-
-    camera.start().catch((err) => {
-        btn.innerText = "🖐️ Hand AI";
-        btn.classList.remove("listening");
-        addChat(`<strong>[🖐️ CAMERA ERROR]:</strong> कैमरा चालू नहीं हो सका—कृपया ब्राउज़र में Camera Permission ऑन करें।`, "bot");
-    });
-}
-/* === HAND CONTROL & CAMERA WORKING FIX (Paste at bottom of script.js) === */
 function startHandControl() {
     const videoEl = document.getElementById("webcam-feed");
     const btn = document.getElementById("hand-btn");
     const cursor = document.getElementById("air-cursor");
 
     if (typeof Hands === "undefined") {
-        alert("MediaPipe लाइब्रेरी लोड नहीं हुई! कृपया index.html में दोनों सही CDN लिंक चेक करें और इंटरनेट ऑन रखें।");
+        alert("कृपया इंटरनेट ऑन रखें और पेज को एक बार रीलोड करें।");
         return;
     }
 
@@ -494,7 +244,7 @@ function startHandControl() {
     btn.classList.add("listening");
     if (cursor) cursor.style.display = "block";
 
-    const msg = "हैंड कंट्रोलर चालू हो रहा है। कृपया कैमरे की अनुमति दें और हाथ सामने लाएं।";
+    const msg = "हैंड कंट्रोलर चालू हो रहा है। कृपया कैमरे की अनुमति दें और किसी भी ऑप्शन पर हाथ ले जाकर दो बार टैप करें।";
     addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
     speak(msg);
 
@@ -570,7 +320,6 @@ function startHandControl() {
         }
     });
 
-    // सीधे वेबकैम चालू करने का सबसे भरोसेमंद तरीका
     navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } })
         .then((stream) => {
             videoEl.srcObject = stream;
@@ -586,6 +335,6 @@ function startHandControl() {
         .catch((err) => {
             btn.innerText = "🖐️ Hand AI";
             btn.classList.remove("listening");
-            alert("कैमरा एरर: " + err.message + " — कृपया ब्राउज़र के ऊपर लॉक आइकन से Camera Allow करें।");
+            alert("कैमरा एरर: " + err.message + " — कृपया ब्राउज़र में Camera Allow करें।");
         });
 }

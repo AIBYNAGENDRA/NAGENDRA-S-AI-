@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NAGENDRA'S AI | 3D Command Center</title>
     <link rel="stylesheet" href="style.css">
+    <!-- Hand Tracking AI Libraries (MediaPipe Official CDN) -->
     <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
     <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
 </head>
 <body>
 
+    <!-- नमस्ते वेलकम स्क्रीन (क्लिक करते ही आवाज़ शुरू होगी) -->
     <div id="welcome-overlay" onclick="initWelcomeSpeech()">
         <div class="welcome-box">
             <div class="welcome-icon">🙏</div>
@@ -19,8 +21,10 @@
         </div>
     </div>
 
+    <!-- हवा में हाथ का वर्चुअल कर्सर -->
     <div id="air-cursor"></div>
 
+    <!-- टॉप नेविगेशन बार -->
     <nav class="navbar">
         <div class="nav-brand">🪐 NAGENDRA'S <span>AI</span></div>
         <div class="nav-links">
@@ -33,6 +37,7 @@
         <div class="system-status"><span class="pulse-dot"></span> System Online</div>
     </nav>
 
+    <!-- मुख्य डैशबोर्ड -->
     <main class="dashboard">
         <section class="hero-grid">
             <div class="stats-pair">
@@ -52,11 +57,12 @@
                 </div>
             </div>
 
+            <!-- 3D Holographic Planet Core -->
             <div class="hero-center">
                 <canvas id="planet-canvas" width="220" height="160"></canvas>
                 <div class="hero-title">
                     <h1>NAGENDRA'S AI</h1>
-                    <p>CORE
+                    <p>— YOUR PERSONAL AI COMPANY —</p>
                 </div>
             </div>
 
@@ -123,12 +129,14 @@
             </div>
         </section>
 
+        <!-- चैट आउटपुट बॉक्स -->
         <section class="output-panel" id="chat-box">
             <div class="msg bot">
                 <strong>🪐 [NAGENDRA'S AI CORE]:</strong> 🙏 नमस्ते! Welcome to NAGENDRA'S AI. किसी भी एजेंट बॉक्स पर क्लिक करें या <b>🖐️ Hand AI</b> से दो बार टैप करके उसे <b>ON</b> करें!
             </div>
         </section>
 
+        <!-- नीचे का कमांड बार -->
         <section class="command-bar">
             <div class="cmd-logo">🪐</div>
             <div class="cmd-input-area">
@@ -144,8 +152,10 @@
         </section>
     </main>
 
+    <!-- हैंड ट्रैकिंग के लिए छिपा हुआ वेबकैम फीड -->
     <video id="webcam-feed" style="display:none;" playsinline></video>
 
+    <!-- फ़ुटर -->
     <footer>
         <div>📊 Automate • Create • Grow</div>
         <div>Powered by <span>NAGENDRA'S AI</span></div>
