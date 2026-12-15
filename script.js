@@ -447,3 +447,82 @@ function startHandControl() {
             alert("कैमरा एरर: " + err.message + " — कृपया ब्राउज़र में Camera Allow करें।");
         });
 }
+/* === CHATGPT-STYLE LIQUID VOICE VISUALIZER (Paste at bottom of script.js) === */
+let isAISpeaking = false;
+let wavePhase = 0;
+
+// 1. बोलने वाले फंक्शन को विज़ुअलाइज़र से जोड़ना
+const _originalSpeak = typeof speak === "function" ? speak : null;
+
+function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+
+    setTimeout(() => {
+        const msg = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const hindiVoice = voices.find(v => v.lang.includes("hi") || v.name.includes("Hindi"));
+        if (hindiVoice) msg.voice = hindiVoice;
+        msg.lang = "hi-IN";
+        msg.rate = 0.98;
+        msg.volume = 1;
+
+        msg.onstart = () => { isAISpeaking = true; };
+        msg.onend = () => { isAISpeaking = false; };
+        msg.onerror = () => { isAISpeaking = false; };
+
+        window.speechSynthesis.speak(msg);
+    }, 80);
+}
+
+// 2. ChatGPT जैसा Liquid Water Wave एनीमेशन
+(function initLiquidVisualizer() {
+    const c = document.getElementById("planet-canvas");
+    if (!c) return;
+    const ctx = c.getContext("2d");
+    const cx = c.width / 2;
+    const cy = c.height / 2;
+
+    function renderLiquidOrb() {
+        if (isAISpeaking) {
+            ctx.clearRect(0, 0, c.width, c.height);
+            wavePhase += 0.14;
+
+            // बाहरी चमकती पानी की तरंगें (3 लेयर्स)
+            for (let layer = 0; layer < 3; layer++) {
+                ctx.beginPath();
+                const points = 72;
+                const baseRadius = 44 + layer * 7;
+
+                for (let i = 0; i <= points; i++) {
+                    const angle = (i / points) * Math.PI * 2;
+                    // पानी जैसी लहरें (Multi-sine liquid distortion)
+                    const wave1 = Math.sin(angle * 4 + wavePhase + layer) * 5.5;
+                    const wave2 = Math.cos(angle * 3 - wavePhase * 1.4) * 4.5;
+                    const r = baseRadius + wave1 + wave2;
+
+                    const x = cx + Math.cos(angle) * r;
+                    const y = cy + Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+
+                if (layer === 0) {
+                    const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, 55);
+                    grad.addColorStop(0, "#ffccd5");
+                    grad.addColorStop(0.5, "#ff1e42");
+                    grad.addColorStop(1, "#590010");
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                } else {
+                    ctx.strokeStyle = layer === 1 ? "rgba(255, 143, 163, 0.7)" : "rgba(255, 77, 109, 0.35)";
+                    ctx.lineWidth = 2.5;
+                    ctx.stroke();
+                }
+            }
+        }
+        requestAnimationFrame(renderLiquidOrb);
+    }
+    renderLiquidOrb();
+})();
