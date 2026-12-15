@@ -785,3 +785,163 @@ function startHandControl() {
             alert("कैमरा चालू नहीं हो पाया: " + err.message + " — कृपया Chrome में Camera Allow करें।");
         });
 }
+/* === TOGGLE ON/OFF HAND CONTROLLER (Paste at bottom of script.js) === */
+let handStream = null;
+let handTrackingActive = false;
+let handAnimId = null;
+
+function startHandControl() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const cursor = document.getElementById("air-cursor");
+
+    // अगर पहले से ON है, तो बंद (OFF) कर दें
+    if (handTrackingActive) {
+        handTrackingActive = false;
+        if (handAnimId) cancelAnimationFrame(handAnimId);
+        if (handStream) {
+            handStream.getTracks().forEach(track => track.stop());
+            handStream = null;
+        }
+        if (videoEl) videoEl.srcObject = null;
+        if (cursor) cursor.style.display = "none";
+
+        document.querySelectorAll(".air-hover").forEach(el => el.classList.remove("air-hover"));
+        const planetCanvas = document.getElementById("planet-canvas");
+        if (planetCanvas) planetCanvas.style.transform = "none";
+
+        btn.innerText = "🖐️ Hand AI";
+        btn.classList.remove("listening");
+
+        const offMsg = "हैंड कंट्रोलर बंद कर दिया गया है।";
+        addChat(`<strong>[🖐️ HAND AI]:</strong> ${offMsg}`, "bot");
+        speak(offMsg);
+        return;
+    }
+
+    // अगर OFF है, तो चालू (ON) करें
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("आपका ब्राउज़र कैमरा सपोर्ट नहीं करता। कृपया Google Chrome उपयोग करें।");
+        return;
+    }
+
+    btn.innerText = "🖐️ Starting...";
+    btn.classList.add("listening");
+
+    navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 } })
+        .then((stream) => {
+            handStream = stream;
+            handTrackingActive = true;
+            videoEl.srcObject = stream;
+            videoEl.play();
+
+            btn.innerText = "🛑 Stop Hand AI";
+            if (cursor) cursor.style.display = "block";
+
+            const msg = "हैंड कंट्रोलर चालू हो गया है! बंद करने के लिए दोबारा इसी बटन पर क्लिक करें।";
+            addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
+            speak(msg);
+
+            const trackCanvas = document.createElement("canvas");
+            trackCanvas.width = 160;
+            trackCanvas.height = 120;
+            const tCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
+
+            let prevFrame = null;
+            let smoothX = window.innerWidth / 2;
+            let smoothY = window.innerHeight / 2;
+            let lastY = smoothY;
+            let tapTimes = [];
+            let tapCooldown = false;
+            let currentHover = null;
+
+            function processHandFrame() {
+                if (!handTrackingActive) return;
+
+                if (videoEl.readyState >= 2) {
+                    tCtx.drawImage(videoEl, 0, 0, 160, 120);
+                    const frame = tCtx.getImageData(0, 0, 160, 120).data;
+
+                    if (prevFrame) {
+                        let sumX = 0, sumY = 0, count = 0;
+
+                        for (let y = 0; y < 120; y += 2) {
+                            for (let x = 0; x < 160; x += 2) {
+                                const i = (y * 160 + x) * 4;
+                                const diff = Math.abs(frame[i] - prevFrame[i]) +
+                                             Math.abs(frame[i + 1] - prevFrame[i + 1]) +
+                                             Math.abs(frame[i + 2] - prevFrame[i + 2]);
+
+                                if (diff > 65) {
+                                    sumX += (160 - x);
+                                    sumY += y;
+                                    count++;
+                                }
+                            }
+                        }
+
+                        if (count > 12) {
+                            const targetX = (sumX / count / 160) * window.innerWidth;
+                            const targetY = (sumY / count / 120) * window.innerHeight;
+
+                            smoothX += (targetX - smoothX) * 0.35;
+                            smoothY += (targetY - smoothY) * 0.35;
+
+                            if (cursor) {
+                                cursor.style.left = smoothX + "px";
+                                cursor.style.top = smoothY + "px";
+                            }
+
+                            const tiltX = ((smoothX / window.innerWidth) - 0.5) * 45;
+                            const tiltY = ((smoothY / window.innerHeight) - 0.5) * -45;
+                            const planetCanvas = document.getElementById("planet-canvas");
+                            if (planetCanvas) {
+                                planetCanvas.style.transform = `perspective(500px) rotateY(${tiltX}deg) rotateX(${tiltY}deg)`;
+                            }
+
+                            const elBelow = document.elementFromPoint(smoothX, smoothY);
+                            const target = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
+
+                            if (currentHover && currentHover !== target) {
+                                currentHover.classList.remove("air-hover");
+                            }
+                            if (target) {
+                                target.classList.add("air-hover");
+                                currentHover = target;
+                            }
+
+                            const deltaY = smoothY - lastY;
+                            if (deltaY > 28 && !tapCooldown) {
+                                tapCooldown = true;
+                                if (cursor) cursor.classList.add("tap-active");
+
+                                const now = Date.now();
+                                tapTimes.push(now);
+                                tapTimes = tapTimes.filter(t => now - t < 1300);
+
+                                if (tapTimes.length >= 2) {
+                                    tapTimes = [];
+                                    if (target) target.click();
+                                }
+
+                                setTimeout(() => {
+                                    tapCooldown = false;
+                                    if (cursor) cursor.classList.remove("tap-active");
+                                }, 250);
+                            }
+                            lastY = smoothY;
+                        }
+                    }
+                    prevFrame = new Uint8ClampedArray(frame);
+                }
+                handAnimId = requestAnimationFrame(processHandFrame);
+            }
+            processHandFrame();
+        })
+        .catch((err) => {
+            handTrackingActive = false;
+            btn.innerText = "🖐️ Hand AI";
+            btn.classList.remove("listening");
+            alert("कैमरा चालू नहीं हो पाया: " + err.message);
+        });
+}
