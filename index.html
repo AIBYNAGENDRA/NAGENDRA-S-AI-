@@ -5,13 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>NAGENDRA'S AI | 3D Command Center</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Hand Tracking AI Libraries (MediaPipe) -->
     <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
     <script src="https://jsdelivr.net" crossorigin="anonymous"></script>
 </head>
 <body>
 
-    <!-- नमस्ते वेलकम ओवरले (क्लिक करते ही आवाज़ शुरू होगी) -->
     <div id="welcome-overlay" onclick="initWelcomeSpeech()">
         <div class="welcome-box">
             <div class="welcome-icon">🙏</div>
@@ -21,7 +19,6 @@
         </div>
     </div>
 
-    <!-- हवा में हाथ का वर्चुअल कर्सर -->
     <div id="air-cursor"></div>
 
     <nav class="navbar">
@@ -55,12 +52,11 @@
                 </div>
             </div>
 
-            <!-- 3D Holographic Planet Core -->
             <div class="hero-center">
                 <canvas id="planet-canvas" width="220" height="160"></canvas>
                 <div class="hero-title">
                     <h1>NAGENDRA'S AI</h1>
-                    <p>— YOUR PERSONAL AI ASSISTANT —</p>
+                    <p>— YOUR PERSONAL AI COMPANY —</p>
                 </div>
             </div>
 
@@ -86,77 +82,74 @@
         <section class="agents-row">
             <div class="agent-card active tilt-card" onclick="selectAgent('researcher', this)">
                 <div class="card-icon">🔍</div>
-                <h4>Orbit Researcher</h4>
-                <p>Deep Web & Topic Research</p>
-                <span class="ready-pill">● Ready</span>
+                <h4>Researcher Agent</h4>
+                <p>Trending Topics & Deep Research</p>
+                <span class="ready-pill status-on">● ON</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('radar', this)">
                 <div class="card-icon">📈</div>
-                <h4>Orbit Radar</h4>
-                <p>Live Insights & Data Analysis</p>
-                <span class="ready-pill">● Ready</span>
+                <h4>Radar Agent</h4>
+                <p>Trends & Market Analysis</p>
+                <span class="ready-pill status-off">○ OFF</span>
             </div>
 
-            <div class="agent-card tilt-card" onclick="selectAgent('writer', this)">
+            <div class="agent-card tilt-card" onclick="selectAgent('scripter', this)">
                 <div class="card-icon">📝</div>
-                <h4>Orbit Writer</h4>
-                <p>Smart Drafting & Creative Ideas</p>
-                <span class="ready-pill">● Ready</span>
+                <h4>Scripter Agent</h4>
+                <p>Smart Writing & Creative Ideas</p>
+                <span class="ready-pill status-off">○ OFF</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('studio', this)">
-                <div class="card-icon">🎨</div>
-                <h4>Orbit Studio</h4>
-                <p>Design Concepts & Structure</p>
-                <span class="ready-pill">● Ready</span>
+                <div class="card-icon">🎬</div>
+                <h4>Studio Agent</h4>
+                <p>Creative Design & Structure</p>
+                <span class="ready-pill status-off">○ OFF</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('approval', this)">
                 <div class="card-icon">🛡️</div>
-                <h4>Orbit Approval</h4>
-                <p>Accuracy & Quality Review</p>
-                <span class="ready-pill">● Ready</span>
+                <h4>Approval Agent</h4>
+                <p>Quality Check & Final Review</p>
+                <span class="ready-pill status-off">○ OFF</span>
             </div>
 
             <div class="agent-card tilt-card" onclick="selectAgent('autosync', this)">
                 <div class="card-icon">🚀</div>
-                <h4>Orbit Auto-Sync</h4>
-                <p>Workflow & Cloud Automation</p>
-                <span class="ready-pill">● Ready</span>
+                <h4>Auto-Sync Agent</h4>
+                <p>Automate & Sync Tasks</p>
+                <span class="ready-pill status-off">○ OFF</span>
             </div>
         </section>
 
-        <!-- Chat Output Box -->
         <section class="output-panel" id="chat-box">
             <div class="msg bot">
-                <strong>🪐 [NAGENDRA'S AI CORE]:</strong> 🙏 नमस्ते! Welcome to NAGENDRA'S AI. किसी भी एजेंट पर क्लिक करें, बोलें या <b>🖐️ Hand AI</b> दबाकर हाथ के इशारे (हवा में दो बार टैप) से कंट्रोल करें!
+                <strong>🪐 [NAGENDRA'S AI CORE]:</strong> 🙏 नमस्ते! Welcome to NAGENDRA'S AI. किसी भी एजेंट बॉक्स पर क्लिक करें या <b>🖐️ Hand AI</b> से दो बार टैप करके उसे <b>ON</b> करें!
             </div>
         </section>
 
-        <!-- Bottom Core AI Command Bar -->
         <section class="command-bar">
             <div class="cmd-logo">🪐</div>
             <div class="cmd-input-area">
-                <span class="cmd-label">✦ CORE AI COMMAND — <b id="active-label">Orbit Researcher</b></span>
-                <input type="text" id="user-input" placeholder="अपना सवाल या आदेश लिखें..." onkeypress="if(event.key==='Enter') executeCommand()">
+                <span class="cmd-label">✦ CORE AI COMMAND — <b id="active-label">Researcher Agent (ON)</b></span>
+                <input type="text" id="user-input" placeholder="Tell me what you want to create..." onkeypress="if(event.key==='Enter') executeCommand()">
             </div>
             <div class="cmd-actions">
                 <button class="sub-btn" id="mic-btn" onclick="startVoice()">🎤 Voice</button>
                 <button class="sub-btn" id="hand-btn" onclick="startHandControl()">🖐️ Hand AI</button>
-                <button class="sub-btn" onclick="clearChat()">🗑️ Clear</button>
+                <button class="sub-btn" id="clear-btn" onclick="clearChat()">🗑️ Clear</button>
                 <button class="exec-btn" onclick="executeCommand()">➤ Execute</button>
             </div>
         </section>
     </main>
 
-    <!-- Hidden Webcam Feed for Hand Tracking -->
     <video id="webcam-feed" style="display:none;" playsinline></video>
 
     <footer>
-        <div>📊 Automate • Innovate • Assist</div>
+        <div>📊 Automate • Create • Grow</div>
         <div>Powered by <span>NAGENDRA'S AI</span></div>
-        <div>🌐 ⚡ 🛡️ ✨</div>
+        <div>▶ 📷 f 𝕏 🎮</div>
     </footer>
 
     <script src="script.js"></script>

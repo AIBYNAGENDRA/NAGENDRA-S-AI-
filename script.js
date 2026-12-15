@@ -1,4 +1,29 @@
-/* === 1. Self-Contained 3D Rotating Holographic Planet (No External Library Needed) === */
+/* === 0. Welcome Greeting Voice on Open === */
+let hasGreeted = false;
+
+function initWelcomeSpeech() {
+    if (hasGreeted) return;
+    hasGreeted = true;
+
+    const overlay = document.getElementById("welcome-overlay");
+    if (overlay) {
+        overlay.style.opacity = "0";
+        setTimeout(() => overlay.style.display = "none", 500);
+    }
+
+    const greetingText = "नमस्ते! Welcome to NAGENDRA'S AI. मैं नागेंद्र द्वारा तैयार किया हुआ एक एआई मॉडल हूँ। मुझे इस तरह बनाया गया है कि आप हैंड कंट्रोलर ऑन करके अपने हाथ से कंट्रोल कर सकते हैं। जिस ऑप्शन पर आप हाथ ले जाकर दो बार टैप करते हैं, वो ऑप्शन ओपन हो जाएगा। हालांकि अभी नागेंद्र जी ने मुझे पूरी तरह आपकी सेवा के लिए नहीं बनाया है, जल्दी ही मैं आपके सभी सवालों का जवाब देने लगूँगा।";
+
+    addChat(`<strong>🪐 [NAGENDRA'S AI]:</strong> ${greetingText}`, "bot");
+    speak(greetingText);
+}
+
+window.addEventListener("load", () => {
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+    }
+});
+
+/* === 1. Self-Contained 3D Rotating Holographic Planet === */
 const canvas = document.getElementById("planet-canvas");
 if (canvas) {
     const ctx = canvas.getContext("2d");
@@ -6,7 +31,6 @@ if (canvas) {
     const cy = canvas.height / 2;
     let angle = 0;
 
-    // 3D Sphere Dots generate karna
     const dots = [];
     for (let i = 0; i < 180; i++) {
         const theta = Math.random() * Math.PI * 2;
@@ -22,14 +46,12 @@ if (canvas) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         angle += 0.025;
 
-        // Back Half of Saturn Ring
         ctx.beginPath();
         ctx.ellipse(cx, cy, 85, 22, -0.25, Math.PI, Math.PI * 2);
         ctx.strokeStyle = "rgba(255, 143, 163, 0.55)";
         ctx.lineWidth = 4;
         ctx.stroke();
 
-        // Core Glow
         const grad = ctx.createRadialGradient(cx, cy, 5, cx, cy, 44);
         grad.addColorStop(0, "#ff4d6d");
         grad.addColorStop(1, "#4d000e");
@@ -38,7 +60,6 @@ if (canvas) {
         ctx.fillStyle = grad;
         ctx.fill();
 
-        // Rotating 3D Particles
         dots.forEach(d => {
             const rotX = d.x * Math.cos(angle) - d.z * Math.sin(angle);
             const rotZ = d.z * Math.cos(angle) + d.x * Math.sin(angle);
@@ -51,7 +72,6 @@ if (canvas) {
             ctx.fill();
         });
 
-        // Front Half of Saturn Ring
         ctx.beginPath();
         ctx.ellipse(cx, cy, 85, 22, -0.25, 0, Math.PI);
         ctx.strokeStyle = "#ff8fa3";
@@ -75,32 +95,50 @@ document.querySelectorAll(".tilt-card").forEach(card => {
         card.style.transform = "rotateY(0deg) rotateX(0deg) translateY(0px)";
     });
 });
-
 /* === 3. Multi-Agent Command & Voice === */
 let currentAgent = "researcher";
 let completedCount = 187;
 
 const agentTitles = {
-    researcher: "Orbit Researcher",
-    radar: "Orbit Radar",
-    scripter: "Orbit Scripter",
-    studio: "Orbit Studio",
-    approval: "Orbit Approval",
-    autosync: "Orbit Auto-Sync"
+    researcher: "Researcher Agent",
+    radar: "Radar Agent",
+    scripter: "Scripter Agent",
+    studio: "Studio Agent",
+    approval: "Approval Agent",
+    autosync: "Auto-Sync Agent"
 };
 
 function selectAgent(key, el) {
     currentAgent = key;
-    document.querySelectorAll(".agent-card").forEach(c => c.classList.remove("active"));
+
+    document.querySelectorAll(".agent-card").forEach(card => {
+        card.classList.remove("active");
+        const badge = card.querySelector(".ready-pill");
+        if (badge) {
+            badge.innerText = "○ OFF";
+            badge.classList.remove("status-on");
+            badge.classList.add("status-off");
+        }
+    });
+
     el.classList.add("active");
-    document.getElementById("active-label").innerText = agentTitles[key];
-    addChat(`<strong>[${agentTitles[key]}]:</strong> सक्रिय है। आदेश दें!`, "bot");
+    const activeBadge = el.querySelector(".ready-pill");
+    if (activeBadge) {
+        activeBadge.innerText = "● ON";
+        activeBadge.classList.remove("status-off");
+        activeBadge.classList.add("status-on");
+    }
+
+    document.getElementById("active-label").innerText = `${agentTitles[key]} (ON)`;
+    addChat(`<strong>[${agentTitles[key]}]:</strong> ${agentTitles[key]} <b>ON</b> है। अपना आदेश दें!`, "bot");
+    speak(`${agentTitles[key]} ऑन है।`);
 }
 
 function switchTab(tabName, el) {
     document.querySelectorAll(".nav-links a").forEach(a => a.classList.remove("active"));
     el.classList.add("active");
     addChat(`<strong>[🪐 NAGENDRA'S AI]:</strong> <b>${tabName}</b> मॉड्यूल खुल गया है।`, "bot");
+    speak(`${tabName} मॉड्यूल ओपन हो गया है।`);
 }
 
 function speak(text) {
@@ -108,6 +146,7 @@ function speak(text) {
         window.speechSynthesis.cancel();
         const s = new SpeechSynthesisUtterance(text);
         s.lang = "hi-IN";
+        s.rate = 0.98;
         window.speechSynthesis.speak(s);
     }
 }
@@ -141,19 +180,19 @@ function executeCommand() {
         const lower = cmd.toLowerCase();
         let reply = "";
         if (lower.includes("owner") || lower.includes("founder") || lower.includes("malik") || lower.includes("मालिक") || lower.includes("किसने बनाया")) {
-            reply = "मुझे NAGENDRA'S AI द्वारा बनाया गया है, और मेरी मालिक खुद NAGENDRA'S AI कंपनी है।";
+            reply = "मुझे नागेंद्र जी द्वारा तैयार किया गया है, और मेरे मालिक नागेंद्र जी हैं।";
         } else if (currentAgent === "researcher") {
-            reply = `"${cmd}" पर रिसर्च पूरी—अभी Minecraft 100 Days, Secret Myths और AI Tech वीडियो सबसे तेज़ वायरल हो रहे हैं।`;
+            reply = `"${cmd}" पर गहन रिसर्च पूरी हो चुकी है—इस विषय से जुड़ी सभी मुख्य जानकारियाँ और तथ्य तैयार हैं।`;
         } else if (currentAgent === "radar") {
-            reply = `"${cmd}" ट्रेंड रिपोर्ट—शुरुआती 5 सेकंड में सस्पेंस हुक लगाने से 40% ज़्यादा व्यूज़ मिल रहे हैं।`;
+            reply = `"${cmd}" ट्रेंड और मार्केट रिपोर्ट—नवीनतम आंकड़ों और पैटर्न का विश्लेषण पूरा कर लिया गया है।`;
         } else if (currentAgent === "scripter") {
-            reply = `स्क्रिप्ट तैयार है: "नमस्कार दोस्तों! स्वागत है आप सभी का NAGENDRA'S AI में—आज हम करने जा रहे हैं सबसे बड़ा चैलेंज!"`;
+            reply = `"${cmd}" पर लेखन पूरा हो गया है: "नमस्कार दोस्तों! स्वागत है आप सभी का NAGENDRA'S AI में—आइए शुरू करते हैं कुछ नया!"`;
         } else if (currentAgent === "studio") {
-            reply = `VN एडिटिंग निर्देश—हर 4 सेकंड में तेज़ कट लगाएं, बैकग्राउंड म्यूज़िक 10% रखें और साउंड इफ़ेक्ट्स जोड़ें।`;
+            reply = `"${cmd}" के लिए क्रिएटिव स्ट्रक्चर और आधुनिक डिज़ाइन रूपरेखा तैयार कर दी गई है।`;
         } else if (currentAgent === "approval") {
-            reply = `क्वालिटी चेक 100% पास—ऑडियो, थंबनेल और टैग्स पूरी तरह तैयार हैं। पब्लिश की मंज़ूरी दी जाती है!`;
+            reply = `क्वालिटी चेक 100% पास—सभी जानकारी और विवरण पूरी तरह सही हैं। फाइनल मंज़ूरी दी जाती है!`;
         } else {
-            reply = `YouTube, Instagram और Facebook के लिए शाम 6:00 बजे का ऑटो-पब्लिश स्लॉट लॉक कर दिया गया है।`;
+            reply = `"${cmd}" के लिए सभी ऑटोमेशन टास्क और सिंक स्लॉट सफलतापूर्वक सेट कर दिए गए हैं।`;
         }
         addChat(`<strong>[${agentTitles[currentAgent]}]:</strong> ${reply}`, "bot");
         speak(reply);
@@ -173,14 +212,19 @@ function clearChat() {
     document.getElementById("chat-box").innerHTML = `<div class="msg bot"><strong>🪐 [NAGENDRA'S AI CORE]:</strong> कंसोल साफ कर दिया गया है। नया आदेश दें।</div>`;
 }
 
-/* === 4. Iron-Man Style Hand Gesture Control (MediaPipe) === */
+/* === 4. Hand Gesture Control + Air Double-Tap Option Selector === */
 let handTiltX = 0;
 let handTiltY = 0;
 let handZoom = 1;
+let isPinching = false;
+let tapTimestamps = [];
+let lastHoveredCard = null;
 
 function startHandControl() {
     const videoEl = document.getElementById("webcam-feed");
     const btn = document.getElementById("hand-btn");
+    const cursor = document.getElementById("air-cursor");
+
     if (!videoEl || typeof Hands === "undefined") {
         alert("कृपया इंटरनेट ऑन रखें और Chrome ब्राउज़र का उपयोग करें।");
         return;
@@ -188,7 +232,11 @@ function startHandControl() {
 
     btn.innerText = "🖐️ Tracking...";
     btn.classList.add("listening");
-    addChat("<strong>[🖐️ HAND AI]:</strong> कैमरा चालू हो रहा है... हवा में हाथ हिलाकर 3D ग्रह को कंट्रोल करें!", "bot");
+    if (cursor) cursor.style.display = "block";
+
+    const msg = "हैंड कंट्रोलर चालू हो गया है। किसी भी ऑप्शन पर हाथ ले जाकर अंगूठे और उंगली से दो बार टैप करें।";
+    addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
+    speak(msg);
 
     const hands = new Hands({
         locateFile: (file) => `https://jsdelivr.net{file}`
@@ -197,27 +245,65 @@ function startHandControl() {
     hands.setOptions({
         maxNumHands: 1,
         modelComplexity: 1,
-        minDetectionConfidence: 0.6,
-        minTrackingConfidence: 0.6
+        minDetectionConfidence: 0.65,
+        minTrackingConfidence: 0.65
     });
 
     hands.onResults((results) => {
         if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
             const lm = results.multiHandLandmarks[0];
-            const indexTip = lm[8];  // तर्जनी उंगली (Index Finger)
-            const thumbTip = lm[4];  // अंगूठा (Thumb)
+            const indexTip = lm[8];
+            const thumbTip = lm[4];
 
-            // हाथ की स्थिति से 3D ग्रह को घुमाना
+            const screenX = (1 - indexTip.x) * window.innerWidth;
+            const screenY = indexTip.y * window.innerHeight;
+
+            if (cursor) {
+                cursor.style.left = `${screenX}px`;
+                cursor.style.top = `${screenY}px`;
+            }
+
             handTiltX = (0.5 - indexTip.x) * 40;
             handTiltY = (0.5 - indexTip.y) * 40;
 
-            // अंगूठे और उंगली की दूरी से ज़ूम (Pinch Zoom)
             const dist = Math.hypot(indexTip.x - thumbTip.x, indexTip.y - thumbTip.y);
-            handZoom = Math.min(Math.max(dist * 4, 0.7), 1.6);
+            handZoom = Math.min(Math.max(dist * 4, 0.8), 1.5);
 
             const planetCanvas = document.getElementById("planet-canvas");
             if (planetCanvas) {
                 planetCanvas.style.transform = `perspective(500px) rotateY(${handTiltX}deg) rotateX(${handTiltY}deg) scale(${handZoom})`;
+            }
+
+            const elBelow = document.elementFromPoint(screenX, screenY);
+            const clickableTarget = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
+
+            if (lastHoveredCard && lastHoveredCard !== clickableTarget) {
+                lastHoveredCard.classList.remove("air-hover");
+            }
+            if (clickableTarget) {
+                clickableTarget.classList.add("air-hover");
+                lastHoveredCard = clickableTarget;
+            }
+
+            if (dist < 0.045) {
+                if (!isPinching) {
+                    isPinching = true;
+                    if (cursor) cursor.classList.add("tap-active");
+
+                    const now = Date.now();
+                    tapTimestamps.push(now);
+                    tapTimestamps = tapTimestamps.filter(t => now - t < 1200);
+
+                    if (tapTimestamps.length >= 2) {
+                        tapTimestamps = [];
+                        if (clickableTarget) {
+                            clickableTarget.click();
+                        }
+                    }
+                }
+            } else {
+                isPinching = false;
+                if (cursor) cursor.classList.remove("tap-active");
             }
         }
     });
