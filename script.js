@@ -654,3 +654,134 @@ async function startHandControl() {
             alert("कैमरा अनुमति नहीं मिली: " + err.message);
         });
 }
+/* === 100% OFFLINE CAMERA HAND TRACKER (No External Library Needed!) === */
+function startHandControl() {
+    const videoEl = document.getElementById("webcam-feed");
+    const btn = document.getElementById("hand-btn");
+    const cursor = document.getElementById("air-cursor");
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("आपका ब्राउज़र कैमरा सपोर्ट नहीं करता। कृपया Google Chrome उपयोग करें।");
+        return;
+    }
+
+    btn.innerText = "🖐️ Starting...";
+    btn.classList.add("listening");
+
+    navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120 } })
+        .then((stream) => {
+            videoEl.srcObject = stream;
+            videoEl.play();
+
+            btn.innerText = "🖐️ Hand Active";
+            if (cursor) cursor.style.display = "block";
+
+            const msg = "हैंड कंट्रोलर चालू हो गया है! कैमरे के सामने हाथ हिलाएं और किसी भी बॉक्स पर कर्सर ले जाकर दो बार झटके से टैप करें।";
+            addChat(`<strong>[🖐️ HAND AI]:</strong> ${msg}`, "bot");
+            speak(msg);
+
+            // छिपा हुआ ट्रैकिंग कैनवास (पिक्सल मोशन और हाथ की स्थिति पहचानने के लिए)
+            const trackCanvas = document.createElement("canvas");
+            trackCanvas.width = 160;
+            trackCanvas.height = 120;
+            const tCtx = trackCanvas.getContext("2d", { willReadFrequently: true });
+
+            let prevFrame = null;
+            let smoothX = window.innerWidth / 2;
+            let smoothY = window.innerHeight / 2;
+            let lastY = smoothY;
+            let tapTimes = [];
+            let tapCooldown = false;
+            let currentHover = null;
+
+            function processHandFrame() {
+                if (videoEl.readyState >= 2) {
+                    tCtx.drawImage(videoEl, 0, 0, 160, 120);
+                    const frame = tCtx.getImageData(0, 0, 160, 120).data;
+
+                    if (prevFrame) {
+                        let sumX = 0, sumY = 0, count = 0;
+
+                        for (let y = 0; y < 120; y += 2) {
+                            for (let x = 0; x < 160; x += 2) {
+                                const i = (y * 160 + x) * 4;
+                                const diff = Math.abs(frame[i] - prevFrame[i]) +
+                                             Math.abs(frame[i + 1] - prevFrame[i + 1]) +
+                                             Math.abs(frame[i + 2] - prevFrame[i + 2]);
+
+                                // हाथ की हरकत (Motion) पहचानना
+                                if (diff > 65) {
+                                    sumX += (160 - x); // Mirror X
+                                    sumY += y;
+                                    count++;
+                                }
+                            }
+                        }
+
+                        if (count > 12) {
+                            const targetX = (sumX / count / 160) * window.innerWidth;
+                            const targetY = (sumY / count / 120) * window.innerHeight;
+
+                            smoothX += (targetX - smoothX) * 0.35;
+                            smoothY += (targetY - smoothY) * 0.35;
+
+                            if (cursor) {
+                                cursor.style.left = smoothX + "px";
+                                cursor.style.top = smoothY + "px";
+                            }
+
+                            // 3D ग्रह को हाथ के साथ घुमाना
+                            const tiltX = ((smoothX / window.innerWidth) - 0.5) * 45;
+                            const tiltY = ((smoothY / window.innerHeight) - 0.5) * -45;
+                            const planetCanvas = document.getElementById("planet-canvas");
+                            if (planetCanvas) {
+                                planetCanvas.style.transform = `perspective(500px) rotateY(${tiltX}deg) rotateX(${tiltY}deg)`;
+                            }
+
+                            // कर्सर के नीचे वाला बॉक्स पहचानना
+                            const elBelow = document.elementFromPoint(smoothX, smoothY);
+                            const target = elBelow ? elBelow.closest(".agent-card, .nav-links a, button") : null;
+
+                            if (currentHover && currentHover !== target) {
+                                currentHover.classList.remove("air-hover");
+                            }
+                            if (target) {
+                                target.classList.add("air-hover");
+                                currentHover = target;
+                            }
+
+                            // तेज़ नीचे की ओर टैप (Double-Tap Gesture) डिटेक्शन
+                            const deltaY = smoothY - lastY;
+                            if (deltaY > 28 && !tapCooldown) {
+                                tapCooldown = true;
+                                if (cursor) cursor.classList.add("tap-active");
+
+                                const now = Date.now();
+                                tapTimes.push(now);
+                                tapTimes = tapTimes.filter(t => now - t < 1300);
+
+                                if (tapTimes.length >= 2) {
+                                    tapTimes = [];
+                                    if (target) target.click();
+                                }
+
+                                setTimeout(() => {
+                                    tapCooldown = false;
+                                    if (cursor) cursor.classList.remove("tap-active");
+                                }, 250);
+                            }
+                            lastY = smoothY;
+                        }
+                    }
+                    prevFrame = new Uint8ClampedArray(frame);
+                }
+                requestAnimationFrame(processHandFrame);
+            }
+            processHandFrame();
+        })
+        .catch((err) => {
+            btn.innerText = "🖐️ Hand AI";
+            btn.classList.remove("listening");
+            alert("कैमरा चालू नहीं हो पाया: " + err.message + " — कृपया Chrome में Camera Allow करें।");
+        });
+}
